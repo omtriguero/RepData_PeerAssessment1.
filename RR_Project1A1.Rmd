@@ -1,0 +1,131 @@
+---
+title: "RR — Project 1 Peer Assessment 1"
+author: "Oscar Trigueros"
+date: "2025-11-07"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE,
+  fig.width = 7, fig.height = 5, fig.align = "center")
+```
+
+```{r Load Data (Local CSV)}
+csv_file <- "activity.csv"
+stopifnot(file.exists(csv_file))
+
+activity <- read.csv(csv_file, colClasses = c("numeric", "Date", "integer"))
+
+# Mostrar la estructura y resumen
+str(activity)
+summary(activity)
+```
+
+
+# 3. Total number of steps per day
+```{r total-steps-per-day}
+# Tota step per day
+daily_steps <- aggregate(steps ~ date, data = activity, sum, na.rm = TRUE)
+
+# Histogram
+hist(daily_steps$steps, breaks = 20,
+     main = "Total Steps per Day (NAs removed)",
+     xlab = "Steps per day")
+
+#  mean and median
+mean_daily   <- mean(daily_steps$steps)
+median_daily <- median(daily_steps$steps)
+
+mean_daily
+median_daily
+```
+# 4. Average daily activity pattern
+```{r pattern-by-interval}
+# Interval Average Step per Day
+interval_mean <- aggregate(steps ~ interval, data = activity, mean, na.rm = TRUE)
+
+# Time serie
+plot(interval_mean$interval, interval_mean$steps, type = "l",
+     xlab = "5-minute interval", ylab = "Average steps",
+     main = "Average Daily Activity Pattern")
+
+# Interval with max average
+max_idx      <- which.max(interval_mean$steps)
+max_interval <- interval_mean$interval[max_idx]
+max_value    <- interval_mean$steps[max_idx]
+
+
+max_interval
+max_value
+```
+# 5. Imputing missing values
+```{r imputation}
+# Count the total of NA
+total_NA <- sum(is.na(activity$steps))
+total_NA
+
+m_by_interval <- setNames(interval_mean$steps, interval_mean$interval)
+
+# origin data set
+activity_imp <- activity
+
+# Reemplace the NAs per the inerval aver.
+na_idx <- is.na(activity_imp$steps)
+activity_imp$steps[na_idx] <- m_by_interval[ as.character(activity_imp$interval[na_idx]) ]
+
+# double check there is not more  NAs
+sum(is.na(activity_imp$steps))
+```
+# 6. Compare totals before and after imputation
+```{r totals-after-imputation}
+# estimate the totlas  per day 
+daily_steps_imp <- aggregate(steps ~ date, data = activity_imp, sum)
+
+# histograms side by side
+par(mfrow = c(1,2))
+hist(daily_steps$steps, breaks = 20, main = "Original totals", xlab = "Steps per day")
+hist(daily_steps_imp$steps, breaks = 20, main = "After imputation", xlab = "Steps per day")
+par(mfrow = c(1,1))
+
+# new stimate  mean y median
+mean_daily_imp   <- mean(daily_steps_imp$steps)
+median_daily_imp <- median(daily_steps_imp$steps)
+
+# showoff
+rbind(
+  Original  = c(mean = mean_daily,     median = median_daily),
+  Imputed   = c(mean = mean_daily_imp, median = median_daily_imp)
+)
+```
+# 7. Differences between weekdays and weekends
+```{r weekday-weekend}
+
+is_weekend <- function(d) {
+  wd <- tolower(weekdays(d))
+  wd %in% c("saturday", "sunday", "sábado", "domingo")  
+}
+
+activity_imp$daytype <- ifelse(is_weekend(activity_imp$date), "weekend", "weekday")
+activity_imp$daytype <- factor(activity_imp$daytype, levels = c("weekday", "weekend"))
+
+#stimate  the mean
+interval_daytype <- aggregate(steps ~ interval + daytype, data = activity_imp, mean)
+
+# make two sudset
+wkd <- subset(interval_daytype, daytype == "weekday")
+wke <- subset(interval_daytype, daytype == "weekend")
+
+ylim <- range(interval_daytype$steps)
+
+#Draws
+par(mfrow = c(2,1), mar = c(4,4,2,1))
+plot(wkd$interval, wkd$steps, type = "l", ylim = ylim,
+     main = "Weekday", xlab = "Interval", ylab = "Average steps")
+plot(wke$interval, wke$steps, type = "l", ylim = ylim,
+     main = "Weekend", xlab = "Interval", ylab = "Average steps")
+par(mfrow = c(1,1))
+```
+
+```{r nombre-del-chunk}
+# aquí va el código R
+```
